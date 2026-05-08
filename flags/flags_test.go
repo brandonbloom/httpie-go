@@ -10,17 +10,17 @@ import (
 )
 
 func TestParse(t *testing.T) {
-	args, _, optionSet, err := parse([]string{}, terminalInfo{
+	result, err := parse([]string{}, terminalInfo{
 		stdinIsTerminal:  true,
 		stdoutIsTerminal: true,
-	})
+	}, nil)
 	if err != nil {
 		t.Fatalf("unexpected error: err=%+v", err)
 	}
 
 	var expectedArgs []string
-	if !reflect.DeepEqual(expectedArgs, args) {
-		t.Errorf("unexpected returned args: expected=%v, actual=%v", expectedArgs, args)
+	if !reflect.DeepEqual(expectedArgs, result.Args) {
+		t.Errorf("unexpected returned args: expected=%v, actual=%v", expectedArgs, result.Args)
 	}
 	expectedOptionSet := &OptionSet{
 		ExchangeOptions: exchange.Options{
@@ -33,8 +33,8 @@ func TestParse(t *testing.T) {
 			EnableFormat:        true,
 		},
 	}
-	if !reflect.DeepEqual(expectedOptionSet, optionSet) {
-		t.Errorf("unexpected option set: expected=\n%+v\nactual=\n%+v", expectedOptionSet, optionSet)
+	if !reflect.DeepEqual(expectedOptionSet, result.OptionSet) {
+		t.Errorf("unexpected option set: expected=\n%+v\nactual=\n%+v", expectedOptionSet, result.OptionSet)
 	}
 }
 

@@ -29,19 +29,53 @@ type OptionSet struct {
 	OutputOptions   output.Options
 }
 
+type Result struct {
+	Args      []string
+	Usage     Usage
+	OptionSet *OptionSet
+	Done      bool
+}
+
 type terminalInfo struct {
 	stdinIsTerminal  bool
 	stdoutIsTerminal bool
 }
 
-func Parse(args []string) ([]string, Usage, *OptionSet, error) {
-	return parse(args, terminalInfo{
-		stdinIsTerminal:  isatty.IsTerminal(os.Stdin.Fd()),
-		stdoutIsTerminal: isatty.IsTerminal(os.Stdout.Fd()),
-	})
+type Parser struct {
+	Stdin  io.Reader
+	Stdout io.Writer
+	Stderr io.Writer
 }
 
-func parse(args []string, terminalInfo terminalInfo) ([]string, Usage, *OptionSet, error) {
+func (p *Parser) Parse(args []string) (*Result, error) {
+	stdin := p.Stdin
+	if stdin == nil {
+		stdin = os.Stdin
+	}
+	stdout := p.Stdout
+	if stdout == nil {
+		stdout = os.Stdout
+	}
+	stderr := p.Stderr
+	if stderr == nil {
+		stderr = os.Stderr
+	}
+	return parse(args, terminalInfoFromStreams(stdin, stdout), stderr)
+}
+
+func Parse(args []string) ([]string, Usage, *OptionSet, error) {
+	var p Parser
+	result, err := p.Parse(args)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	if result.Done {
+		os.Exit(0)
+	}
+	return result.Args, result.Usage, result.OptionSet, nil
+}
+
+func parse(args []string, terminalInfo terminalInfo, stderr io.Writer) (*Result, error) {
 	inputOptions := input.Options{}
 	outputOptions := output.Options{}
 	exchangeOptions := exchange.Options{}
@@ -85,14 +119,14 @@ func parse(args []string, terminalInfo terminalInfo) ([]string, Usage, *OptionSe
 
 	// Check --version
 	if versionFlag {
-		fmt.Fprintf(os.Stderr, "httpie-go %s\n", version.Current())
-		os.Exit(0)
+		fmt.Fprintf(stderr, "httpie-go %s\n", version.Current())
+		return &Result{Done: true}, nil
 	}
 
 	// Check --license
 	if licenseFlag {
-		version.PrintLicenses(os.Stderr)
-		os.Exit(0)
+		version.PrintLicenses(stderr)
+		return &Result{Done: true}, nil
 	}
 
 	// Check stdin
@@ -109,13 +143,13 @@ func parse(args []string, terminalInfo terminalInfo) ([]string, Usage, *OptionSe
 		terminalInfo.stdoutIsTerminal,
 		&outputOptions,
 	); err != nil {
-		return nil, nil, nil, err
+		return nil, err
 	}
 
 	// Parse --timeout
 	d, err := parseDurationOrSeconds(timeout)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, err
 	}
 	if outputOptions.Download {
 		d = time.Duration(0)
@@ -125,7 +159,7 @@ func parse(args []string, terminalInfo terminalInfo) ([]string, Usage, *OptionSe
 
 	// Parse --pretty
 	if err := parsePretty(prettyFlag, terminalInfo.stdoutIsTerminal, &outputOptions); err != nil {
-		return nil, nil, nil, err
+		return nil, err
 	}
 
 	// Verify SSL
@@ -137,7 +171,7 @@ func parse(args []string, terminalInfo terminalInfo) ([]string, Usage, *OptionSe
 	case "":
 		exchangeOptions.SkipVerify = false
 	default:
-		return nil, nil, nil, fmt.Errorf("%s", "Verify flag must be 'yes' or 'no'")
+		return nil, fmt.Errorf("%s", "Verify flag must be 'yes' or 'no'")
 	}
 
 	// Parse --auth
@@ -147,7 +181,7 @@ func parse(args []string, terminalInfo terminalInfo) ([]string, Usage, *OptionSe
 		if password == nil {
 			p, err := askPassword()
 			if err != nil {
-				return nil, nil, nil, err
+				return nil, err
 			}
 			password = &p
 		}
@@ -162,7 +196,23 @@ func parse(args []string, terminalInfo terminalInfo) ([]string, Usage, *OptionSe
 		ExchangeOptions: exchangeOptions,
 		OutputOptions:   outputOptions,
 	}
-	return flagSet.Args(), flagSet, optionSet, nil
+	return &Result{
+		Args:      flagSet.Args(),
+		Usage:     flagSet,
+		OptionSet: optionSet,
+	}, nil
+}
+
+func terminalInfoFromStreams(stdin io.Reader, stdout io.Writer) terminalInfo {
+	return terminalInfo{
+		stdinIsTerminal:  isTerminal(stdin),
+		stdoutIsTerminal: isTerminal(stdout),
+	}
+}
+
+func isTerminal(v interface{}) bool {
+	file, ok := v.(*os.File)
+	return ok && isatty.IsTerminal(file.Fd())
 }
 
 func parsePrintFlag(
