@@ -1,4 +1,4 @@
-// +build windows
+//go:build windows
 
 package flags
 
@@ -7,13 +7,13 @@ import (
 	"os"
 
 	"github.com/pkg/errors"
-	"golang.org/x/crypto/ssh/terminal"
+	"golang.org/x/term"
 )
 
 func askPassword() (string, error) {
 	fmt.Fprintf(os.Stderr, "Password: ")
 	fd := int(os.Stdin.Fd())
-	password, err := terminal.ReadPassword(fd)
+	password, err := term.ReadPassword(fd)
 	if err != nil {
 		return "", errors.Wrap(err, "failed to read password from terminal")
 	}
