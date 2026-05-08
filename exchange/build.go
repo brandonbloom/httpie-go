@@ -14,8 +14,8 @@ import (
 	"path"
 	"strings"
 
-	"github.com/nojima/httpie-go/input"
-	"github.com/nojima/httpie-go/version"
+	"github.com/brandonbloom/httpie-go/input"
+	"github.com/brandonbloom/httpie-go/version"
 	"github.com/pkg/errors"
 )
 

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/nojima/httpie-go"
+	"github.com/brandonbloom/httpie-go"
 )
 
 func main() {

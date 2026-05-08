@@ -9,10 +9,10 @@ import (
 	"net/http/httputil"
 	"os"
 
-	"github.com/nojima/httpie-go/exchange"
-	"github.com/nojima/httpie-go/flags"
-	"github.com/nojima/httpie-go/input"
-	"github.com/nojima/httpie-go/output"
+	"github.com/brandonbloom/httpie-go/exchange"
+	"github.com/brandonbloom/httpie-go/flags"
+	"github.com/brandonbloom/httpie-go/input"
+	"github.com/brandonbloom/httpie-go/output"
 	"github.com/pkg/errors"
 )
 

@@ -2,6 +2,8 @@
 
 [![CircleCI](https://circleci.com/gh/nojima/httpie-go.svg?style=shield)](https://circleci.com/gh/nojima/httpie-go)
 
+This fork exists to support [deref/pier](https://github.com/deref/pier). The upstream [nojima/httpie-go](https://github.com/nojima/httpie-go) project appears to be unmaintained.
+
 ![httpie-go screenshot](./docs/images/screenshot.png)
 
 **httpie-go** (`ht`) is a user-friendly HTTP client CLI.
